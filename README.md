@@ -1,129 +1,71 @@
-# sing-box container image
+# sing-box
 
 [![Build](https://github.com/fkzys/sing-box/actions/workflows/build.yml/badge.svg)](https://github.com/fkzys/sing-box/actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/version-1.14.6-blue)
-![Platform](https://img.shields.io/badge/platform-linux%2Famd64%2Clinux%2Farm64-lightgrey)
 ![License](https://img.shields.io/github/license/fkzys/sing-box)
 
-OCI image build of [sing-box](https://github.com/SagerNet/sing-box) with a curated set of build tags, published to GitHub Container Registry.
-
-The resulting image is consumed by the infrastructure repository [fkzys/infra](https://github.com/fkzys/infra).
+[sing-box](https://github.com/SagerNet/sing-box) packaged as an OCI image for linux/amd64, built from a pinned upstream release and published to GHCR.
 
 ## Image
 
-```
-ghcr.io/<owner>/<OBFS_NAME>:<version>
-ghcr.io/<owner>/<OBFS_NAME>:latest
-```
-
-Where `OBFS_NAME` is stored in `OBFS_NAME` file (generated once). The binary inside the container is symlinked from `bin` to `<OBFS_NAME>`.
-
-### Build tags
-
-The following build tags are enabled in this image:
-
-| Tag | Description |
-|-----|-------------|
-| `with_gvisor` | gVisor userspace network stack (Tun inbound, WireGuard outbound) |
-| `with_wireguard` | WireGuard outbound support |
-| `with_naive_outbound` | NaiveProxy outbound support |
-| `with_musl` | (arm64) Static musl build for alpine compatibility |
-| `with_quic` | QUIC support (QUIC/HTTP3 DNS, Naive inbound, Hysteria) |
-| `badlinkname` | Enable `go:linkname` access to internal stdlib functions (required for kTLS and raw TLS record manipulation) |
-| `tfogo_checklinkname0` | Companion to `badlinkname`; signals the build uses `-checklinkname=0` to bypass Go 1.23+ linker restrictions |
-
-### Linker flags
-
-| Flag | Description |
-|------|-------------|
-| `-X 'internal/godebug.defaultGODEBUG=multipathtcp=0'` | Go 1.24 enabled MPTCP for listeners by default; this disables it because sing-box has its own MPTCP control (`tcp_multi_path` option) |
-| `-checklinkname=0` | Disables Go 1.23+ linker check on `go:linkname` usage (required together with the `badlinkname` build tag) |
-| `-s -w` | Strip debug symbols |
-
-> **Note:** This build does **not** include every default upstream tag. Tags like `with_dhcp`, `with_utls`, `with_clash_api`, `with_acme`, `with_tailscale`, `with_ccm`, and `with_ocm` are omitted to keep the image minimal. See the [upstream documentation](https://sing-box.sagernet.org/installation/build-from-source/) for the full list.
-
-### Base image
-
-`alpine` with `bash`, `tzdata`, `ca-certificates`, and `nftables`.
-
-## CI
-
-The GitHub Actions workflow (`.github/workflows/build.yml`) triggers on:
-
-- push to `main`
-- manual `workflow_dispatch`
-
-It reads the target version from the `VERSION` file, clones the corresponding upstream tag, builds the image with `podman build`, and pushes it to GHCR.
-
-## Updating the version
-
-1. Check the latest upstream tags:
+The image is published to `ghcr.io/fkzys/` under the name stored in [`OBFS_NAME`](OBFS_NAME).\
+Tags are the upstream version from [`VERSION`](VERSION) without the `v` prefix, plus `latest` for the same build:
 
 ```bash
-make check-upstream
+IMAGE="ghcr.io/fkzys/$(cat OBFS_NAME)"
+VERSION=$(sed 's/^v//' VERSION)
+
+podman pull "$IMAGE:latest"
+podman pull "$IMAGE:$VERSION"
 ```
 
-2. Update the `VERSION` file:
+## Included
+
+The binary includes gVisor for Tun inbounds, WireGuard, NaiveProxy outbound and QUIC (Hysteria, Hysteria2, TUIC, HTTP/3 DNS).\
+The image is Alpine with `bash`, `tzdata`, `ca-certificates`, and `nftables`.
+
+There's no uTLS, DHCP, Clash API, ACME, and Tailscale.\
+See the [upstream build documentation](https://sing-box.sagernet.org/installation/build-from-source/) for the full tag list.
+
+## Usage
+
+Run it as a rootless Quadlet. Create
+`~/.config/containers/systemd/sing-box.container`, replacing `<OBFS_NAME>` with the value from [`OBFS_NAME`](OBFS_NAME):
+
+```ini
+[Unit]
+Description=sing-box
+
+[Container]
+Image=ghcr.io/fkzys/<OBFS_NAME>:latest
+ContainerName=sing-box
+Exec=-D /var/lib/sing-box -C /etc/sing-box run
+PublishPort=127.0.0.1:8443:8443
+Volume=%h/.config/sing-box:/etc/sing-box:ro
+Volume=%h/.local/share/sing-box:/var/lib/sing-box
+Volume=/etc/localtime:/etc/localtime:ro
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
+```
+
+The entrypoint is the sing-box binary, so `Exec` passes flags and subcommands straight through.\
+`-C` loads every `*.json` file in the config directory andmerges them while `-D` sets the working directory for the cache and relative paths.\
+`PublishPort` should match the port your config listens on. You should also use reverse proxy, e.g traefik.
+
+Put the config in `~/.config/sing-box/`, then load the unit:
 
 ```bash
-echo 'v1.13.2' > VERSION
+mkdir -p ~/.config/sing-box ~/.local/share/sing-box
+systemctl --user daemon-reload
+systemctl --user start sing-box.service
+loginctl enable-linger "$USER"
 ```
 
-3. Commit and push to `main` — CI will build and publish the image automatically.
+After editing the config, `systemctl --user restart sing-box.service`.
 
-## Local build
+## License
 
-Two options:
-
-### Container (OCI image)
-
-Requires `podman` (or a compatible runtime) and `make`.
-
-```bash
-# Build the image
-make build VERSION=v1.13.2
-
-# Push to registry (requires podman login)
-make push VERSION=v1.13.2
-
-# Clean the build directory
-make clean
-
-# List latest upstream tags
-make check-upstream
-```
-
-Override the target platform:
-
-```bash
-make build VERSION=v1.13.2 PLATFORM=linux/arm64
-```
-
-### Binaries (host system)
-
-Requires `go`, `git`, `dpkg`, `dpkg-deb` (for arm64).
-
-```bash
-# Clone repositories
-./scripts/build.sh clone sing-box
-./scripts/build.sh clone cronet-go
-./scripts/build.sh clone toolchain
-
-# Build
-./scripts/build.sh build --arch amd64
-./scripts/build.sh build --arch arm64
-```
-
-Output: `output/sing-box_{amd64,arm64}`.
-
-## Repository structure
-
-```
-.
-├── .github/workflows/build.yml   # CI pipeline
-├── Dockerfile                    # Multi-stage build
-├── Makefile                      # Local build helpers (container)
-├── scripts/build.sh              # Build binaries for host system
-├── VERSION                       # Current target upstream version
-└── README.md
-```
+AGPL-3.0-or-later
