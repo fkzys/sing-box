@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS builder
 LABEL maintainer="nekohasekai <contact-git@sekai.icu>"
 COPY . /go/src/github.com/sagernet/sing-box
 WORKDIR /go/src/github.com/sagernet/sing-box
@@ -22,7 +22,7 @@ RUN set -ex \
     && go build -v -trimpath -tags \
         "with_gvisor,with_wireguard,with_naive_outbound,with_musl,with_quic,badlinkname,tfogo_checklinkname0" \
         -o /go/bin/${OBFS_NAME} \
-        -ldflags "-linkmode=external -extld=clang -extldflags='-static' -X \"github.com/sagernet/sing-box/constant.Version=$VERSION\" -X 'internal/godebug.defaultGODEBUG=multipathtcp=0' -s -w -buildid= -checklinkname=0" \
+        -ldflags "-linkmode=external -extld=clang -extldflags='-static' -X \"github.com/sagernet/sing-box/constant.Version=$VERSION\" -X runtime.godebugDefault=multipathtcp=0 -checklinkname=0 -s -w -buildid=" \
         ./cmd/sing-box
 
 FROM --platform=$TARGETPLATFORM alpine AS dist

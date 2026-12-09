@@ -11,7 +11,7 @@ UPSTREAM_CRONET_GO="https://github.com/sagernet/cronet-go.git"
 
 ARM64_TAGS="with_gvisor,with_naive_outbound,with_quic,with_musl,badlinkname,tfogo_checklinkname0"
 AMD64_TAGS="with_gvisor,with_naive_outbound,with_quic,badlinkname,tfogo_checklinkname0"
-LDFLAGS="-s -w -checklinkname=0"
+LDFLAGS="-X runtime.godebugDefault=multipathtcp=0 -checklinkname=0 -s -w"
 
 show_help() {
     cat <<EOF
