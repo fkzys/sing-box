@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
-# tests/test_clone.sh — build.sh clone behavior
-# Run: bash tests/test_clone.sh
+# Clone behavior
+#
+# Copyright (C) 2026 fkzys <fkzys@proton.me>
+#                    https://github.com/fkzys/sing-box
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 set -uo pipefail
 
@@ -53,7 +60,6 @@ assert_file_not_exists() {
 echo "v1.13.8" > "${TMPDIR}/VERSION"
 echo "v1.13.8" > "${TMPDIR}/.github/CRONET_GO_VERSION"
 
-# ── Clone skip if exists (git repo) ───────────────────────
 
 section "Clone skip if exists (git repo)"
 
@@ -66,11 +72,9 @@ run_cmd bash "$SCRIPT" clone sing-box --sing-box "$SING_BOX_DIR"
 assert_eq "existing sing-box git → skip" "0" "$_rc"
 assert_contains "already exists at" "already exists at" "$_out"
 
-# ── Error if not git repo (cronet-go) ────────────────────
 
 section "Error if not git repo"
 
-# Create non-git directory
 NOT_GIT_DIR="${TMPDIR}/src/not-git"
 mkdir -p "$NOT_GIT_DIR"
 touch "${NOT_GIT_DIR}/somefile"
@@ -79,7 +83,6 @@ run_cmd bash "$SCRIPT" clone cronet-go --cronet-go "$NOT_GIT_DIR"
 assert_eq "non-git dir → error" "1" "$_rc"
 assert_contains "not a git repository" "not a git repository" "$_out"
 
-# ── Clone sing-box tries clone (may fail on network) ────────────────────
 
 section "Clone sing-box tries clone"
 

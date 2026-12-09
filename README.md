@@ -68,4 +68,5 @@ After editing the config, `systemctl --user restart sing-box.service`.
 
 ## License
 
-AGPL-3.0-or-later
+sing-box from nekohasekai is under GPL version 3 or later, see <https://www.gnu.org/licenses/>\
+Everything else is under AGPL-3.0-or-later

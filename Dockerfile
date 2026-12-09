@@ -1,5 +1,4 @@
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS builder
-LABEL maintainer="nekohasekai <contact-git@sekai.icu>"
 COPY . /go/src/github.com/sagernet/sing-box
 WORKDIR /go/src/github.com/sagernet/sing-box
 ARG TARGETOS TARGETARCH
@@ -26,7 +25,7 @@ RUN set -ex \
         ./cmd/sing-box
 
 FROM --platform=$TARGETPLATFORM alpine AS dist
-LABEL maintainer="nekohasekai <contact-git@sekai.icu>"
+LABEL org.opencontainers.image.authors="fkzys <fkzys@proton.me>"
 ARG OBFS_NAME
 RUN set -ex \
     && apk add --no-cache --upgrade bash tzdata ca-certificates nftables

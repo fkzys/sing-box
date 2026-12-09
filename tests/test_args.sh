@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
-# tests/test_args.sh — build.sh argument parsing and validation
-# Run: bash tests/test_args.sh
+# Argument parsing and validation
+#
+# Copyright (C) 2026 fkzys <fkzys@proton.me>
+#                    https://github.com/fkzys/sing-box
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 set -uo pipefail
 
@@ -43,15 +50,13 @@ assert_rc() {
     else fail "$desc (expected rc=$expected, got rc=$rc)"; fi
 }
 
-# ── Pull command ─────────────────────────────────────────────
-
 section "Pull command"
+
 
 run_cmd bash "$SCRIPT" pull
 assert_eq "pull → exit 1 (no VERSION)" "1" "$_rc"
 assert_contains "VERSION file not found" "VERSION file not found" "$_out"
 
-# ── Help & version ───────────────────────────────────────────
 
 section "Help & version"
 
@@ -70,7 +75,6 @@ assert_contains "help shows --arch" "--arch" "$_out"
 run_cmd bash "$SCRIPT" -h
 assert_eq "-h → exit 0" "0" "$_rc"
 
-# ── Unknown command ───────────────────────────────────────
 
 section "Unknown command"
 
@@ -86,7 +90,6 @@ run_cmd bash "$SCRIPT" build
 assert_eq "missing --arch → exit 1" "1" "$_rc"
 assert_contains "--arch required" "--arch is required" "$_out"
 
-# ── Invalid --arch ─────────────────────────────────────────
 
 section "Invalid --arch"
 
@@ -103,7 +106,6 @@ assert_eq "invalid arch (x64) → exit 1" "1" "$_rc"
 run_cmd bash "$SCRIPT" build --arch arm65
 assert_eq "invalid arch (arm65) → exit 1" "1" "$_rc"
 
-# ── Valid --arch ─────────────────────────────────────────
 
 section "Valid --arch"
 
@@ -125,7 +127,6 @@ run_cmd bash "$SCRIPT" build -h
 assert_eq "build -h → exit 0" "0" "$_rc"
 assert_contains "help shows Usage" "Usage:" "$_out"
 
-# ── Unknown clone target ───────────────────────────────────
 
 section "Unknown clone target"
 
@@ -137,7 +138,6 @@ run_cmd bash "$SCRIPT" clone sing-box --sing-box "${TMPDIR}/nonexistent/path"
 assert_eq "nonexistent --sing-box → exit 0 (git fails but no -e)" "0" "$_rc"
 assert_contains "VERSION file not found" "VERSION file not found" "$_out"
 
-# ── Options passthrough ───────────────────────────────────
 
 section "Options passthrough"
 
@@ -154,7 +154,6 @@ assert_eq "--sing-box without arg → exit 1" "1" "$_rc"
 run_cmd bash "$SCRIPT" build --output
 assert_eq "--output without arg → exit 1" "1" "$_rc"
 
-# ── Summary ────────────────────────────────────────────
 
 echo ""
 echo "════════════════════════════════════"

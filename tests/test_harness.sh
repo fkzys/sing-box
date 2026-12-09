@@ -1,25 +1,29 @@
 #!/usr/bin/env bash
-# tests/test_harness.sh
-#
 # Shared test harness for build.sh unit tests.
-# Sourced by individual test files — NOT run directly.
+# Sourced by individual test files.
 #
 # Provides:
-#   - Assertion functions (ok, fail, assert_eq, assert_match, assert_contains, etc.)
+#   - Assertion functions
 #   - run_cmd / assert_rc helpers
 #   - Temporary TESTDIR with EXIT cleanup
 #   - MOCK_BIN on PATH with default mocks
 #   - make_mock utility
 #   - Mock call tracking (mock_call_count, mock_last_args)
 #   - PROJECT_ROOT variable
+#
+# Copyright (C) 2026 fkzys <fkzys@proton.me>
+#                    https://github.com/fkzys/sing-box
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 set -uo pipefail
 
 PASS=0
 FAIL=0
 TESTS=0
-
-# ── Test helpers ─────────────────────────────────────────────
 
 ok() {
     PASS=$((PASS + 1))
@@ -94,7 +98,7 @@ run_cmd() {
     _out=$("$@" 2>&1) || _rc=$?
 }
 
-# Check only the return code (suppress output).
+# Check only the return code, suppress output.
 assert_rc() {
     local desc="$1" expected="$2"
     shift 2
@@ -108,7 +112,6 @@ section() {
     echo "── $1 ──"
 }
 
-# ── Mock call tracking ──────────────────────────────────────
 
 mock_call_count() {
     local name="$1"
@@ -130,7 +133,6 @@ mock_last_args() {
     fi
 }
 
-# ── Setup test environment ───────────────────────────────────
 
 TESTDIR=$(mktemp -d)
 trap 'rm -rf "$TESTDIR"' EXIT
@@ -156,13 +158,11 @@ ENDSCRIPT
     chmod +x "${MOCK_BIN}/${name}"
 }
 
-# ── Resolve project root ───────────────────────────────────────
-
+# Resolve project root
 _HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$_HARNESS_DIR/.." && pwd)"
 SCRIPT="${PROJECT_ROOT}/scripts/build.sh"
 
-# ── Summary function ─────────────────────────────────────────
 
 summary() {
     local name="${0##*/}"

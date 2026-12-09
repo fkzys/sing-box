@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
-# tests/test_build.sh — build.sh build command verification
-# Run: bash tests/test_build.sh
+# Build command verification
+#
+# Copyright (C) 2026 fkzys <fkzys@proton.me>
+#                    https://github.com/fkzys/sing-box
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 set -uo pipefail
 
@@ -38,7 +45,7 @@ assert_match() {
 
 # Create patched script that exits after parsing arguments
 # This lets us verify what function would be called without
-# actually running the build (which requires toolchain/repos)
+# actually running the build which requires toolchain/repos
 PATCHED_SCRIPT="${TMPDIR}/build-patched.sh"
 
 # The patched script mimics the original behavior but exits early
@@ -194,7 +201,6 @@ PATCH
 
 chmod +x "$PATCHED_SCRIPT"
 
-# ── Pull commands ─────────────────────────────────────
 
 section "Pull commands"
 
@@ -220,7 +226,6 @@ assert_eq "pull cronet-go (no --) → calls cmd_pull" "0" "$_rc"
 run_cmd bash "$PATCHED_SCRIPT" pull all
 assert_eq "pull all (no --) → calls cmd_pull" "0" "$_rc"
 
-# ── Clone commands ─────────────────────────────────────
 
 section "Clone commands"
 
@@ -236,7 +241,6 @@ run_cmd bash "$PATCHED_SCRIPT" clone toolchain
 assert_eq "clone toolchain → calls correct func" "0" "$_rc"
 assert_contains "calls cmd_clone_toolchain" "CALL: cmd_clone_toolchain" "$_out"
 
-# ── Build commands ─────────────────────────────────────
 
 section "Build commands"
 
@@ -248,7 +252,6 @@ run_cmd bash "$PATCHED_SCRIPT" build --arch amd64
 assert_eq "build amd64 → calls cmd_build_amd64" "0" "$_rc"
 assert_contains "calls cmd_build_amd64" "CALL: cmd_build_amd64" "$_out"
 
-# ── Build with custom paths ───────────────────────────────
 
 section "Build with custom paths"
 
@@ -256,7 +259,6 @@ run_cmd bash "$PATCHED_SCRIPT" build --arch amd64 --sing-box /custom/sing-box --
 assert_eq "build with custom paths → exit 0" "0" "$_rc"
 assert_contains "calls cmd_build_amd64" "CALL: cmd_build_amd64" "$_out"
 
-# ── Build output path normalization ─────────────────────
 
 section "Build output path"
 
@@ -265,7 +267,6 @@ run_cmd bash "$PATCHED_SCRIPT" build --arch amd64 --output relative/path
 assert_eq "relative output → made absolute" "0" "$_rc"
 assert_contains "output is absolute" "OUTPUT_PATH=/" "$_out"
 
-# ── --no-pull flag ─────────────────────────────────────
 
 section "--no-pull flag"
 
@@ -277,7 +278,6 @@ run_cmd bash "$PATCHED_SCRIPT" build --arch amd64 --no-pull
 assert_eq "build with --no-pull → calls cmd_build" "0" "$_rc"
 assert_contains "calls cmd_build" "CALL: cmd_build" "$_out"
 
-# ── Summary ────────────────────────────────────────────
 
 echo ""
 echo "════════════════════════════════════"
